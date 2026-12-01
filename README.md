@@ -223,6 +223,10 @@ The supported range is currently:
 1–1000 heads
 ```
 
+This cap is a presentation choice rather than a mathematical limit. Called
+directly, the solver in `timelord_mt.py` has produced and verified a run of
+**9,967 consecutive heads**; at 9,968 the constraints become inconsistent.
+
 The generated seed is written to:
 
 ```text
@@ -335,74 +339,52 @@ seed construction to text. It is not suitable for cryptographic use.
 python3 timelord_planet.py
 ```
 
-Magrathea is TimeLord's procedural planet-building strand. Give someone just
-[`timelord_planet.py`](timelord_planet.py) and [`seed_planet.txt`](seed_planet.txt),
-or the [normal ZIP](experiments/timelord_planet/artifacts/magrathea.zip).
-A [stripped ZIP](experiments/timelord_planet/artifacts/magrathea-stripped.zip)
-contains exactly two files: the same integer seed and a six-line, 287-byte
-launcher, with no checks, comments, argument parsing or status output. Extract
-it, enter its directory, and run `python3 timelord_planet.py`.
+Magrathea takes the same idea to its limit. Instead of choosing coin tosses or
+a message, it chooses an entire program. The integer in
+[`seed_planet.txt`](seed_planet.txt) is read with ordinary `random.Random(seed)`
+and successive `getrandbits(8)` calls. The bytes it yields are a
+gzip-compressed HTML/WebGL application, which Python decompresses and opens in
+your browser: a procedurally generated planet with terrain, evolving weather, a
+moving day/night terminator and night-side lightning, shown in a 40-second film
+followed by a steady orbit.
 
-The original 40-second film holds at A, reveals the globe, visits B and returns
-to exactly the original geography and camera. Clouds regenerate through smoothly blended,
-overlapping weather generations.
-Latitude-dependent winds produce qualitative trade-wind, westerly and polar
-bands, without accumulating indefinite shear. A distant fixed sun drifts slowly
-in the rotating planet frame, moving the terminator across the terrain. Ocean
-glint and warm twilight colour follow the sunlight; dense night-side clouds
-occasionally flash with localized lightning, each storm cell using an independent
-seeded rate and phase. The planet remains uninhabited.
-After a three-second return hold, the camera reveals the globe and
-smoothly enters a continuing steady orbit; it does not restart automatically.
+The planet involves two seeds running in opposite directions. The large
+transport seed was constructed *backwards* from the program. The world itself
+is generated *forwards* from world seed `1`, and neither that seed nor the
+camera viewpoints were searched for a good-looking result.
 
-**Leave the mouse/trackpad untouched to watch.** Dragging or scrolling pauses
-only the camera, while weather continues. Click the picture and press **Space**
-to reset the film and cloud clock to zero. Other keys do not restart it.
+The complete application fits in **2,471 bytes**, 21 below the 2,492-byte
+capacity of the seed (the same 19,936-bit limit that bounds the text demo). A
+seed chosen at random would reproduce that exact program with probability
+about 2<sup>−19,768</sup>, which makes 1,000 heads look commonplace. It is the
+same lesson as the coin tosses, pushed to an extreme. It is also a reminder
+that a constant presented as "just a random seed" can carry anything at all.
+
+Leave the mouse/trackpad untouched to watch. Dragging or scrolling pauses the
+camera while the weather continues; click the picture and press **Space** to
+restart. Requires CPython 3.9+ and a WebGL browser, with no third-party
+packages or network access. To write the HTML without opening it:
 
 ```bash
 python3 timelord_planet.py --no-open --output planet.html
 ```
 
-The seed is consumed by actual `random.Random(integer_seed)` and successive
-`getrandbits(8)` calls. It recovers a binary gzip stream containing the complete
-HTML/WebGL application; Python's standard `gzip` module decompresses it before
-writing/opening HTML. No third-party Python packages or runtime network access.
-Use a matching seed and launcher: the older loader expected direct HTML.
-Existing download paths remain supported; version 1 is preserved at commit
-`31914fa`.
+To hand it to someone else, use the
+[normal ZIP](experiments/timelord_planet/artifacts/magrathea.zip) or the
+[stripped ZIP](experiments/timelord_planet/artifacts/magrathea-stripped.zip),
+which contains only the seed and a six-line launcher.
 
-The complete framed payload is **2,471 bytes**, including its two-byte length
-and gzip header/trailer—21 bytes below the 2,492-byte limit. It expands to
-**5,285 HTML bytes**. The physical transport integer is **19,967 bits / 2,496 binary bytes**, or 4,995 bytes
-as hexadecimal text. The generated world's unsigned 32-bit identity is `1`,
-which is distinct from the large TimeLord transport seed.
-
-CPython and its standard gzip decoder are declared loading infrastructure;
-the browser supplies WebGL, high-precision fragment floats, standard derivatives
-and DOM APIs. All bespoke terrain, clouds, shaders, controls and camera logic
-are in the compressed document. This is not CPU/OS-only self-containment.
-Terrain is shaded on a sphere and clouds use a separate thin shell. Detail is
-finite, with a 48x film reveal and tested 200x exploration range.
-
-Chromium 151 and WebKit 26.5 checks verify exact ground-only return
-frames under identical sunlight,
-smooth cloud-generation handoffs, evolution along moving air parcels, latitude
-wind signs, day/night brightness, ocean glint, intermittent night-side lightning,
-slow solar drift and sustained orbital motion, six seeds, eight fixed
-locations and both recipient distributions. WebKit's network requests are
-blocked by routes because its offline switch rejects local files on this host.
-Fields and pixels are deterministic on a given backend; cross-GPU identity is
-not promised. The original heads/text demonstrations are unchanged.
-
-See the [Magrathea report](experiments/timelord_planet/README.md) for readable
-source, reproduction commands, accounting, integration and limitations. View
-[A](experiments/timelord_planet/artifacts/A.png),
-[the globe](experiments/timelord_planet/artifacts/globe.png),
+Screenshots: [A](experiments/timelord_planet/artifacts/A.png),
+[globe](experiments/timelord_planet/artifacts/globe.png),
 [B](experiments/timelord_planet/artifacts/B.png),
-[returned A with later clouds](experiments/timelord_planet/artifacts/A-return.png),
-[steady orbit](experiments/timelord_planet/artifacts/orbit.png), or the
-[130-second day/night orbit video](experiments/timelord_planet/artifacts/loop.mp4),
-or the [24-second fixed-view weather clip](experiments/timelord_planet/artifacts/weather.mp4).
+[A on return](experiments/timelord_planet/artifacts/A-return.png),
+[orbit](experiments/timelord_planet/artifacts/orbit.png). Videos:
+[day/night orbit](experiments/timelord_planet/artifacts/loop.mp4),
+[fixed-view weather](experiments/timelord_planet/artifacts/weather.mp4).
+
+The [Magrathea report](experiments/timelord_planet/README.md) has the readable
+source, camera timeline, terrain and weather models, exact byte accounting,
+the loading contract, browser verification and known limitations.
 
 ---
 
@@ -461,6 +443,26 @@ A result may be:
 and yet completely unsurprising once we learn that the seed was chosen conditional on obtaining that result.
 
 This distinction matters well beyond toy coin tosses. It is the same general issue encountered whenever researchers search many possibilities and subsequently report the one producing an interesting outcome.
+
+## You can only fake as much surprise as you had choice
+
+There is a simple accounting rule behind every TimeLord demonstration.
+
+After CPython's seeding procedure, the MT19937 state has 19,936 free bits. Each
+forced head costs two of them; each forced 7-bit ASCII character costs eight.
+That is why the text demo stops at 2,492 characters (2,492 × 8 = 19,936) and
+why Magrathea has a 2,492-byte budget. No amount of cleverness gets more chosen
+output out of the seed than the choice that went into it.
+
+The cost shows in the seed itself. TimeLord's seeds are integers of roughly
+20,000 bits, which nobody picks by accident. With an ordinary 32-bit seed, the
+best a searcher could do is try all 2<sup>32</sup> seeds and keep the luckiest,
+which buys only about 32 bits of surprise: a run of roughly 32 heads, not 1,000.
+
+The same rule applies to research. The surprise you can manufacture by
+selection is limited by how many possibilities you searched, roughly
+log<sub>2</sub> of the number of options tried. An extraordinary result is only
+extraordinary relative to how much choosing went into finding it.
 
 ---
 
